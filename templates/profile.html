@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile - {{.entity_name | default "OpenID Federation RP"}}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .profile-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .profile-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 2rem;
+        }
+        
+        .profile-content {
+            padding: 2rem;
+        }
+        
+        .profile-section {
+            margin-bottom: 2rem;
+        }
+        
+        .profile-section h3 {
+            color: #333;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .profile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+        
+        .profile-item {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 6px;
+            border-left: 4px solid #007bff;
+        }
+        
+        .profile-item label {
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .profile-item .value {
+            margin-top: 0.5rem;
+            color: #333;
+            font-size: 1rem;
+        }
+        
+        .profile-item .value.email {
+            color: #007bff;
+        }
+        
+        .profile-item .value.url {
+            color: #28a745;
+            word-break: break-all;
+        }
+        
+        .technical-details {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .technical-details summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: #6c757d;
+        }
+        
+        .technical-details pre {
+            background: #e9ecef;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            margin-top: 1rem;
+            font-size: 0.8rem;
+        }
+        
+        .actions {
+            padding: 2rem;
+            background: #f8f9fa;
+            text-align: center;
+            border-top: 1px solid #dee2e6;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: 500;
+            margin: 0 0.5rem;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        
+        .provider-info {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .provider-info .provider-name {
+            font-weight: 600;
+            color: #1565c0;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>{{.entity_name | default "OpenID Federation RP"}}</h1>
+        <p>User Profile</p>
+    </header>
+    
+    <main>
+        <div class="profile-container">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    {{if index .id_token "picture"}}
+                        <img src="{{index .id_token "picture"}}" alt="Profile Picture" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                    {{else}}
+                        👤
+                    {{end}}
+                </div>
+                <h2>Welcome, {{index .id_token "name" | default (index .id_token "preferred_username") | default (index .id_token "email") | default "User"}}!</h2>
+                <p>Successfully authenticated via OpenID Federation</p>
+            </div>
+            
+            <div class="profile-content">
+                {{if .provider}}
+                <div class="provider-info">
+                    <strong>Identity Provider:</strong> 
+                    <span class="provider-name">{{.provider}}</span>
+                </div>
+                {{end}}
+                
+                <div class="profile-section">
+                    <h3>👤 Personal Information</h3>
+                    <div class="profile-grid">
+                        {{if index .id_token "name"}}
+                        <div class="profile-item">
+                            <label>Full Name</label>
+                            <div class="value">{{index .id_token "name"}}</div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "given_name"}}
+                        <div class="profile-item">
+                            <label>First Name</label>
+                            <div class="value">{{index .id_token "given_name"}}</div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "family_name"}}
+                        <div class="profile-item">
+                            <label>Last Name</label>
+                            <div class="value">{{index .id_token "family_name"}}</div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "preferred_username"}}
+                        <div class="profile-item">
+                            <label>Username</label>
+                            <div class="value">{{index .id_token "preferred_username"}}</div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "email"}}
+                        <div class="profile-item">
+                            <label>Email Address</label>
+                            <div class="value email">{{index .id_token "email"}}</div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "email_verified"}}
+                        <div class="profile-item">
+                            <label>Email Verified</label>
+                            <div class="value">
+                                {{if eq (index .id_token "email_verified") true}}
+                                    ✅ Verified
+                                {{else}}
+                                    ❌ Not Verified
+                                {{end}}
+                            </div>
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+                
+                {{if or (index .id_token "phone_number") (index .id_token "address") (index .id_token "locale") (index .id_token "zoneinfo")}}
+                <div class="profile-section">
+                    <h3>📍 Contact & Location</h3>
+                    <div class="profile-grid">
+                        {{if index .id_token "phone_number"}}
+                        <div class="profile-item">
+                            <label>Phone Number</label>
+                            <div class="value">{{index .id_token "phone_number"}}</div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "address"}}
+                        <div class="profile-item">
+                            <label>Address</label>
+                            <div class="value"><pre style="background: #f8f9fa; padding: 0.5rem; border-radius: 4px; font-size: 0.8rem; margin: 0; white-space: pre-wrap;">{{json (index .id_token "address")}}</pre></div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "locale"}}
+                        <div class="profile-item">
+                            <label>Locale</label>
+                            <div class="value">{{index .id_token "locale"}}</div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "zoneinfo"}}
+                        <div class="profile-item">
+                            <label>Timezone</label>
+                            <div class="value">{{index .id_token "zoneinfo"}}</div>
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+                {{end}}
+
+                <!-- Dynamic display of all claims -->
+                <div class="profile-section">
+                    <h3>📋 All Received Claims</h3>
+                    <div class="profile-grid">
+                        {{range $key, $value := .id_token}}
+                            {{if not (or (eq $key "iss") (eq $key "sub") (eq $key "aud") (eq $key "iat") (eq $key "exp") (eq $key "auth_time") (eq $key "nonce") (eq $key "acr") (eq $key "amr") (eq $key "azp"))}}
+                                <div class="profile-item">
+                                    <label>{{upper $key}}</label>
+                                    <div class="value">
+                                        {{if eq (printf "%T" $value) "string"}}
+                                            {{if eq $key "email"}}
+                                                <span class="email">{{printf "%s" $value}}</span>
+                                            {{else if eq $key "website"}}
+                                                <span class="url">{{printf "%s" $value}}</span>
+                                            {{else if eq $key "profile"}}
+                                                <span class="url">{{printf "%s" $value}}</span>
+                                            {{else if eq $key "picture"}}
+                                                <img src="{{printf "%s" $value}}" alt="Profile Picture" style="max-width: 50px; max-height: 50px; border-radius: 4px;">
+                                            {{else}}
+                                                {{printf "%s" $value}}
+                                            {{end}}
+                                        {{else if eq (printf "%T" $value) "float64"}}
+                                            {{if or (eq $key "updated_at") (eq $key "email_verified") (eq $key "phone_number_verified")}}
+                                                {{if eq $value 1.0}}
+                                                    ✅ Verified
+                                                {{else if eq $value 0.0}}
+                                                    ❌ Not Verified
+                                                {{else}}
+                                                    {{printf "%.0f" $value}}
+                                                {{end}}
+                                            {{else}}
+                                                {{printf "%.0f" $value}}
+                                            {{end}}
+                                        {{else if eq (printf "%T" $value) "bool"}}
+                                            {{if $value}}
+                                                ✅ True
+                                            {{else}}
+                                                ❌ False
+                                            {{end}}
+                                        {{else if eq (printf "%T" $value) "map[string]interface {}"}}
+                                            <pre style="background: #f8f9fa; padding: 0.5rem; border-radius: 4px; font-size: 0.8rem; margin: 0; white-space: pre-wrap;">{{json $value}}</pre>
+                                        {{else if eq (printf "%T" $value) "[]interface {}"}}
+                                            {{range $i, $item := $value}}
+                                                {{if gt $i 0}}, {{end}}
+                                                {{printf "%v" $item}}
+                                            {{end}}
+                                        {{else}}
+                                            {{printf "%v" $value}}
+                                        {{end}}
+                                    </div>
+                                </div>
+                            {{end}}
+                        {{end}}
+                    </div>
+                </div>
+                
+                <div class="profile-section">
+                    <h3>🔐 Authentication Details</h3>
+                    <div class="profile-grid">
+                        {{if index .id_token "sub"}}
+                        <div class="profile-item">
+                            <label>Subject ID</label>
+                            <div class="value url">{{index .id_token "sub"}}</div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "iss"}}
+                        <div class="profile-item">
+                            <label>Issuer</label>
+                            <div class="value url">{{index .id_token "iss"}}</div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "aud"}}
+                        <div class="profile-item">
+                            <label>Audience</label>
+                            <div class="value url">{{index .id_token "aud"}}</div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "iat"}}
+                        <div class="profile-item">
+                            <label>Issued At</label>
+                            <div class="value">{{index .id_token "iat"}}</div>
+                        </div>
+                        {{end}}
+                        
+                        {{if index .id_token "exp"}}
+                        <div class="profile-item">
+                            <label>Expires At</label>
+                            <div class="value">{{index .id_token "exp"}}</div>
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+                
+                <details class="technical-details">
+                    <summary>🔧 Raw ID Token (JWT)</summary>
+                    <div style="margin-bottom: 1rem;">
+                        <strong>JWT Header:</strong>
+                        <pre style="background: #e9ecef; padding: 0.5rem; border-radius: 4px; margin: 0.5rem 0; font-size: 0.8rem;">{{.id_token | printf "%#v"}}</pre>
+                    </div>
+                    <div>
+                        <strong>All Claims (JSON):</strong>
+                        <pre>{{json .id_token}}</pre>
+                    </div>
+                </details>
+            </div>
+            
+            <div class="actions">
+                <a href="/" class="btn btn-primary">🏠 Home</a>
+                <a href="/logout" class="btn btn-secondary">🚪 Logout</a>
+            </div>
+        </div>
+    </main>
+    
+    <footer>
+        <p>&copy; 2025 OpenID Federation RP. All rights reserved.</p>
+    </footer>
+</body>
+</html>

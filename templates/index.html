@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.title}}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .trust-chains {
+            margin: 2rem 0;
+        }
+        
+        .chain-container {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid #007bff;
+        }
+        
+        .chain-container.failed {
+            border-left-color: #dc3545;
+            background: #fff5f5;
+        }
+        
+        .chain-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .chain-status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .status-active {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-failed {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .trust-chain {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .chain-entity {
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            padding: 1rem;
+            min-width: 200px;
+            text-align: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .chain-entity:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border-color: #007bff;
+        }
+        
+        .chain-entity.rp {
+            border-color: #28a745;
+            background: #f8fff9;
+        }
+        
+        .chain-entity.trust-anchor {
+            border-color: #ffc107;
+            background: #fffbf0;
+        }
+        
+        .chain-entity.intermediate {
+            border-color: #17a2b8;
+            background: #f0fdff;
+        }
+        
+        .entity-type {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            color: #6c757d;
+            margin-bottom: 0.5rem;
+        }
+        
+        .entity-name {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            word-break: break-all;
+        }
+        
+        .entity-url {
+            font-size: 0.8rem;
+            color: #6c757d;
+            word-break: break-all;
+        }
+        
+        .chain-arrow {
+            font-size: 1.5rem;
+            color: #6c757d;
+        }
+        
+        .chain-error {
+            color: #dc3545;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+        
+        .no-chains {
+            text-align: center;
+            color: #6c757d;
+            font-style: italic;
+            padding: 2rem;
+        }
+        
+        /* Enhanced Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .modal.show {
+            display: block;
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 2% auto;
+            padding: 0;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow: hidden;
+            position: relative;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .modal-title {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+        
+        .modal-subtitle {
+            margin: 0.5rem 0 0 0;
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+        
+        .close {
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+        
+        .close:hover {
+            opacity: 0.7;
+        }
+        
+        .modal-body {
+            padding: 0;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        
+        .metadata-section {
+            padding: 1.5rem;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .metadata-section:last-child {
+            border-bottom: none;
+        }
+        
+        .metadata-section h3 {
+            margin: 0 0 1rem 0;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+        
+        .metadata-item {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 6px;
+            border-left: 3px solid #007bff;
+        }
+        
+        .metadata-label {
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .metadata-value {
+            color: #333;
+            word-break: break-all;
+        }
+        
+        .metadata-value.array {
+            background: #e9ecef;
+            padding: 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .metadata-value.url {
+            color: #007bff;
+        }
+        
+        .jwks-section {
+            background: #f8f9fa;
+        }
+        
+        .jwks-content {
+            background: #e9ecef;
+            padding: 1rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .provider-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .provider-card {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #0056b3;
+            text-decoration: none;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>{{.title}}</h1>
+        <p>This RP participates in OpenID Federation and can authenticate users through federated identity providers.</p>
+    </header>
+    
+    <main>
+        <div class="container">
+            <h2>Welcome to the OpenID Federation Relying Party</h2>
+            
+            <!-- Trust Chain Status Section -->
+            <section class="trust-chains">
+                <h3>🔗 Trust Chain Status</h3>
+                <p>This RP is configured to participate in the following trust chains. Click on any entity to view its federation metadata:</p>
+                <div id="trust-chains-container">
+                    {{if .trust_chains}}
+                        {{range $index, $chain := .trust_chains}}
+                        <div class="chain-container {{if ne $chain.Status "valid"}}failed{{end}}">
+                            <div class="chain-header">
+                                <h4>Trust Anchor: {{$chain.TrustAnchor}}</h4>
+                                <span class="chain-status {{if eq $chain.Status "valid"}}status-active{{else}}status-failed{{end}}">
+                                    {{if eq $chain.Status "valid"}}ACTIVE{{else}}{{upper $chain.Status}}{{end}}
+                                </span>
+                            </div>
+                            
+                            {{if eq $chain.Status "valid"}}
+                                {{if $chain.Chain}}
+                                <div class="trust-chain">
+                                    {{range $entityIndex, $entity := $chain.Chain}}
+                                        <div class="chain-entity {{if eq $entityIndex 0}}rp{{else if eq $entityIndex (sub (len $chain.Chain) 1)}}trust-anchor{{else}}intermediate{{end}}" 
+                                             onclick="showEntityMetadata('{{$entity.EntityID}}', '{{$entity.Issuer}}', '{{$entity.Subject}}', {{$entity.Validated}}, '{{$entity.FetchedFrom}}')"
+                                             title="Click to view federation metadata">
+                                            <div class="entity-type">
+                                                {{if eq $entityIndex 0}}Relying Party{{else if eq $entityIndex (sub (len $chain.Chain) 1)}}Trust Anchor{{else}}Intermediate{{end}}
+                                            </div>
+                                            <div class="entity-name">{{getEntityName $entity.EntityID}}</div>
+                                            <div class="entity-url">{{$entity.EntityID}}</div>
+                                        </div>
+                                        {{if ne $entityIndex (sub (len $chain.Chain) 1)}}
+                                            <div class="chain-arrow">→</div>
+                                        {{end}}
+                                    {{end}}
+                                </div>
+                                {{else}}
+                                    <div class="chain-error">No entities in chain</div>
+                                {{end}}
+                            {{else}}
+                                <div class="chain-error">Error: {{$chain.Error}}</div>
+                            {{end}}
+                        </div>
+                        {{end}}
+                    {{else}}
+                        <div class="no-chains">No trust chains configured</div>
+                    {{end}}
+                </div>
+            </section>
+            
+            <!-- Available Identity Providers Section -->
+            <section class="providers">
+                <h3>🔐 Available Identity Providers</h3>
+                {{if .providers}}
+                    <div class="provider-grid">
+                        {{range .providers}}
+                        <div class="provider-card">
+                            <h4>{{.Name}}</h4>
+                            <p>Federation Provider - {{.Name}}</p>
+                            <div class="provider-meta">
+                                <span class="provider-type">openid_provider</span>
+                            </div>
+                            <a href="/login?provider={{.URL}}" class="btn btn-primary">
+                                🚀 Sign In
+                            </a>
+                        </div>
+                        {{end}}
+                    </div>
+                {{else}}
+                    <p>No identity providers are currently available.</p>
+                    <p>Please check the federation configuration.</p>
+                {{end}}
+            </section>
+            
+            <!-- Debug Section -->
+            <section class="section">
+                <h3>🔧 Debug</h3>
+                <div class="debug-links">
+                    <a href="/debug/trust-chains" target="_blank">Debug Trust Chains</a> |
+                    <a href="/debug/resolver" target="_blank">Debug Resolver Status</a> |
+                    <a href="/debug/fed-client" target="_blank">Debug Federation Client</a> |
+                    <a href="/health" target="_blank">Health Check</a>
+                </div>
+            </section>
+        </div>
+    </main>
+    
+    <!-- Entity Modal -->
+    <div id="entityModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close">&times;</span>
+                <h2 class="modal-title" id="modalTitle">Entity Metadata</h2>
+                <p class="modal-subtitle" id="modalSubtitle"></p>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <div class="loading">Loading entity metadata...</div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>&copy; 2025 {{.entity_id}}. All rights reserved.</p>
+    </footer>
+    
+    <script>
+        // Enhanced entity modal functions
+        function showEntityMetadata(entityID, issuer, subject, validated, fetchedFrom) {
+            const modal = document.getElementById('entityModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalSubtitle = document.getElementById('modalSubtitle');
+            const modalBody = document.getElementById('modalBody');
+            
+            // Set modal title and subtitle
+            modalTitle.textContent = getEntityName(entityID);
+            modalSubtitle.textContent = entityID;
+            
+            // Show modal
+            modal.classList.add('show');
+            
+            // Show loading
+            modalBody.innerHTML = '<div class="loading">Loading entity metadata...</div>';
+            
+            // Fetch detailed metadata
+            const encodedEntityID = encodeURIComponent(entityID);
+            console.log('Fetching metadata for:', encodedEntityID);
+            
+            fetch(`/api/entity/${encodedEntityID}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    
+                    const contentType = response.headers.get('content-type');
+                    if (!contentType || !contentType.includes('application/json')) {
+                        return response.text().then(text => {
+                            throw new Error(`Expected JSON but got: ${contentType}. Response: ${text.substring(0, 200)}...`);
+                        });
+                    }
+                    
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.error) {
+                        modalBody.innerHTML = renderErrorMetadata(data.error, entityID, issuer, subject, validated, fetchedFrom);
+                    } else {
+                        modalBody.innerHTML = renderEntityMetadata(data, entityID, issuer, subject, validated, fetchedFrom);
+                    }
+                })
+                .catch(error => {
+                    console.error('Fetch error:', error);
+                    modalBody.innerHTML = renderErrorMetadata(error.message, entityID, issuer, subject, validated, fetchedFrom);
+                });
+        }
+        
+        function renderEntityMetadata(data, entityID, issuer, subject, validated, fetchedFrom) {
+            let html = '';
+            
+            // Basic entity information
+            html += `
+                <div class="metadata-section">
+                    <h3>📋 Entity Information</h3>
+                    <div class="metadata-grid">
+                        <div class="metadata-item">
+                            <div class="metadata-label">Entity ID</div>
+                            <div class="metadata-value url">${entityID}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Issuer</div>
+                            <div class="metadata-value">${issuer}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Subject</div>
+                            <div class="metadata-value">${subject}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Validated</div>
+                            <div class="metadata-value">${validated ? '✅ Yes' : '⚠️ No'}</div>
+                        </div>
+                        ${fetchedFrom ? `
+                        <div class="metadata-item">
+                            <div class="metadata-label">Fetched From</div>
+                            <div class="metadata-value url">${fetchedFrom}</div>
+                        </div>
+                        ` : ''}
+                        ${data.issued_at ? `
+                        <div class="metadata-item">
+                            <div class="metadata-label">Issued At</div>
+                            <div class="metadata-value">${new Date(data.issued_at * 1000).toLocaleString()}</div>
+                        </div>
+                        ` : ''}
+                        ${data.expires_at ? `
+                        <div class="metadata-item">
+                            <div class="metadata-label">Expires At</div>
+                            <div class="metadata-value">${new Date(data.expires_at * 1000).toLocaleString()}</div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            
+            // Metadata sections
+            if (data.metadata) {
+                Object.keys(data.metadata).forEach(metadataType => {
+                    const metadata = data.metadata[metadataType];
+                    const sectionTitle = getSectionTitle(metadataType);
+                    const sectionIcon = getSectionIcon(metadataType);
+                    
+                    html += `
+                        <div class="metadata-section">
+                            <h3>${sectionIcon} ${sectionTitle}</h3>
+                            <div class="metadata-grid">
+                                ${renderMetadataFields(metadata)}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            // JWKS section
+            if (data.jwks) {
+                html += `
+                    <div class="metadata-section jwks-section">
+                        <h3>🔑 JSON Web Key Set (JWKS)</h3>
+                        <div class="jwks-content">${JSON.stringify(data.jwks, null, 2)}</div>
+                    </div>
+                `;
+            }
+            
+            // Authority hints
+            if (data.authority_hints) {
+                html += `
+                    <div class="metadata-section">
+                        <h3>🔗 Authority Hints</h3>
+                        <div class="metadata-grid">
+                            <div class="metadata-item">
+                                <div class="metadata-label">Hints</div>
+                                <div class="metadata-value array">${JSON.stringify(data.authority_hints, null, 2)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            return html;
+        }
+        
+        function renderErrorMetadata(error, entityID, issuer, subject, validated, fetchedFrom) {
+            return `
+                <div class="metadata-section">
+                    <h3>📋 Entity Information</h3>
+                    <div class="metadata-grid">
+                        <div class="metadata-item">
+                            <div class="metadata-label">Entity ID</div>
+                            <div class="metadata-value url">${entityID}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Issuer</div>
+                            <div class="metadata-value">${issuer}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Subject</div>
+                            <div class="metadata-value">${subject}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Validated</div>
+                            <div class="metadata-value">${validated ? '✅ Yes' : '⚠️ No'}</div>
+                        </div>
+                        ${fetchedFrom ? `
+                        <div class="metadata-item">
+                            <div class="metadata-label">Fetched From</div>
+                            <div class="metadata-value url">${fetchedFrom}</div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+                <div class="metadata-section">
+                    <h3>❌ Error</h3>
+                    <div class="error-message">
+                        <strong>Failed to load metadata:</strong> ${error}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getSectionTitle(metadataType) {
+            const titles = {
+                'federation_entity': 'Federation Entity',
+                'openid_provider': 'OpenID Provider',
+                'openid_relying_party': 'OpenID Relying Party'
+            };
+            return titles[metadataType] || metadataType.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+        }
+        
+        function getSectionIcon(metadataType) {
+            const icons = {
+                'federation_entity': '🔗',
+                'openid_provider': '🏢',
+                'openid_relying_party': '🖥️'
+            };
+            return icons[metadataType] || '📄';
+        }
+        
+        function renderMetadataFields(metadata) {
+            return Object.keys(metadata).map(key => {
+                const value = metadata[key];
+                const displayValue = formatMetadataValue(value);
+                const isUrl = typeof value === 'string' && (value.startsWith('http://') || value.startsWith('https://'));
+                
+                return `
+                    <div class="metadata-item">
+                        <div class="metadata-label">${key.replace(/_/g, ' ')}</div>
+                        <div class="metadata-value ${isUrl ? 'url' : ''} ${Array.isArray(value) ? 'array' : ''}">${displayValue}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function formatMetadataValue(value) {
+            if (Array.isArray(value)) {
+                return JSON.stringify(value, null, 2);
+            } else if (typeof value === 'object' && value !== null) {
+                return JSON.stringify(value, null, 2);
+            } else if (typeof value === 'boolean') {
+                return value ? '✅ Yes' : '❌ No';
+            } else {
+                return String(value);
+            }
+        }
+        
+        function getEntityName(entityID) {
+            try {
+                return new URL(entityID).hostname;
+            } catch {
+                return entityID;
+            }
+        }
+        
+        // Modal event handlers
+        document.addEventListener('DOMContentLoaded', function() {
+            const modal = document.getElementById('entityModal');
+            const closeBtn = document.querySelector('.close');
+            
+            closeBtn.onclick = function() {
+                modal.classList.remove('show');
+            };
+            
+            window.onclick = function(event) {
+                if (event.target === modal) {
+                    modal.classList.remove('show');
+                }
+            };
+            
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape') {
+                    modal.classList.remove('show');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
